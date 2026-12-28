@@ -1,0 +1,84 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>IO2 Solver Pro · Suite Excel + OpenSolver (INC-1019)</title>
+  <meta name="theme-color" content="#14532d" />
+  <link rel="icon" type="image/svg+xml" href="./icons/icon.svg" />
+  <link rel="manifest" href="./manifest.webmanifest" />
+  <link rel="stylesheet" href="./styles.css" />
+
+  <!-- Motores matemáticos (100% locales, funcionan offline) -->
+  <script defer src="./js/solvers/simplex.js"></script>
+  <script defer src="./js/solvers/networks.js"></script>
+  <script defer src="./js/solvers/decisions.js"></script>
+  <script defer src="./js/solvers/markov.js"></script>
+  <script defer src="./js/solvers/queues.js"></script>
+
+  <!-- Componentes UI tipo Excel y gráficos SVG -->
+  <script defer src="./js/ui/grid.js"></script>
+  <script defer src="./js/ui/charts.js"></script>
+
+  <!-- Módulos de las 5 unidades -->
+  <script defer src="./js/modules/u1_goals.js"></script>
+  <script defer src="./js/modules/u2_networks.js"></script>
+  <script defer src="./js/modules/u3_decisions.js"></script>
+  <script defer src="./js/modules/u4_markov.js"></script>
+  <script defer src="./js/modules/u5_queues.js"></script>
+
+  <!-- Controlador principal -->
+  <script defer src="./js/app.js"></script>
+</head>
+<body>
+  <header class="topbar">
+    <div class="brand">
+      <img src="./icons/icon.svg" alt="IO2 Solver" class="brand-icon" />
+      <div>
+        <h1>IO2 Solver Pro <span class="badge">INC-1019 · TecNM</span></h1>
+        <p class="subtitle">Suite unificada estilo Excel + OpenSolver · 100% Offline</p>
+      </div>
+    </div>
+
+    <div class="topbar-actions">
+      <button id="btn-export-excel" class="btn btn-outline" title="Descargar hoja actual compatible con Excel">
+        ⬇ Exportar Excel (.xls)
+      </button>
+      <button id="btn-save-project" class="btn btn-outline" title="Guardar proyecto completo en archivo .json">
+        💾 Guardar .json
+      </button>
+      <label class="btn btn-outline file-label" title="Abrir un proyecto .json guardado">
+        📂 Abrir .json
+        <input type="file" id="input-load-project" accept=".json" hidden />
+      </label>
+      <button id="btn-install-pwa" class="btn btn-accent hidden">
+        📲 Instalar App
+      </button>
+    </div>
+  </header>
+
+  <nav class="unit-tabs" aria-label="Unidades de Investigación de Operaciones II">
+    <button class="tab-btn active" data-unit="u1">
+      <span class="tab-num">U1</span> Programación por Metas / PL
+    </button>
+    <button class="tab-btn" data-unit="u2">
+      <span class="tab-num">U2</span> Optimización de Redes
+    </button>
+    <button class="tab-btn" data-unit="u3">
+      <span class="tab-num">U3</span> Teoría de Decisiones y Árboles
+    </button>
+    <button class="tab-btn" data-unit="u4">
+      <span class="tab-num">U4</span> Cadenas de Markov
+    </button>
+    <button class="tab-btn" data-unit="u5">
+      <span class="tab-num">U5</span> Líneas de Espera
+    </button>
+  </nav>
+
+  <main id="workspace" class="workspace">
+    <!-- El contenido de cada unidad se renderiza dinámicamente aquí -->
+  </main>
+
+  <div id="toast" class="toast hidden" role="status" aria-live="polite"></div>
+</body>
+</html>

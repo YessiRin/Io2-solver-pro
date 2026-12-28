@@ -1,0 +1,17 @@
+{
+  "name": "IO2 Solver Pro — Investigación de Operaciones II",
+  "short_name": "IO2 Solver",
+  "description": "Suite offline estilo Excel + OpenSolver para Investigación de Operaciones II (INC-1019 TecNM): Metas, Redes, Decisiones, Markov y Colas.",
+  "start_url": "./index.html",
+  "display": "standalone",
+  "background_color": "#f4f6f8",
+  "theme_color": "#14532d",
+  "icons": [
+    {
+      "src": "./icons/icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    }
+  ]
+}
