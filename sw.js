@@ -1,4 +1,4 @@
-const CACHE_NAME = 'io2-solver-pwa-v2';
+const CACHE_NAME = 'io2-solver-pwa-v6';
 const ASSETS = [
   './',
   './index.html',

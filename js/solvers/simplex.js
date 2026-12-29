@@ -406,6 +406,7 @@
       const dPlus = finalSol.x[n + 2 * i + 1];
       const { wm, wp } = getEffWeights(g);
       const penalty = wm * dMinus + wp * dPlus;
+      const hasWeight = wm > 0 || wp > 0;
       return {
         name: g.name,
         priority: Number(g.priority || 1),
@@ -414,7 +415,8 @@
         dMinus,
         dPlus,
         penalty,
-        met: penalty < 1e-5
+        hasWeight,
+        met: hasWeight ? penalty < 1e-5 : Math.abs(achieved - Number(g.target || 0)) < 1e-5
       };
     });
 

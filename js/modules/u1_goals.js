@@ -135,9 +135,7 @@
     document.getElementById('u1-lp-sense').value = state.lpSense;
     document.getElementById('u1-goals-section').classList.toggle('hidden', state.modelMode === 'lp_general');
 
-    renderGrids();
-    if (state.lastResult) renderResults(state.lastResult);
-
+    // Listeners primero (antes de renderizar resultados previos)
     document.getElementById('u1-mode').addEventListener('change', (e) => {
       state.modelMode = e.target.value;
       state.lastResult = null;
@@ -153,8 +151,11 @@
       });
     }
     document.getElementById('u1-add-var').addEventListener('click', () => {
-      const idx = state.variables.length + 1;
+      const used = new Set(state.variables.map((v) => v.name));
+      let idx = 1;
+      while (used.has(`x${idx}`)) idx++;
       state.variables.push({ name: `x${idx}`, desc: `Producto ${idx}`, type: 'continuous', obj: 0, min: 0, max: '' });
+      state.lastResult = null;
       render(rootEl);
     });
     document.getElementById('u1-add-hard').addEventListener('click', () => {
@@ -164,6 +165,7 @@
         sign: '<=',
         rhs: 0
       });
+      state.lastResult = null;
       render(rootEl);
     });
     document.getElementById('u1-add-goal').addEventListener('click', () => {
@@ -175,11 +177,19 @@
         wMinus: 1,
         wPlus: 0
       });
+      state.lastResult = null;
       render(rootEl);
     });
 
     document.getElementById('u1-solve-btn').addEventListener('click', solveAndRender);
     document.getElementById('u1-export-py').addEventListener('click', showPythonSnippet);
+
+    renderGrids();
+    if (state.lastResult && state.lastResult.status === 'optimal' && state.lastResult.x && state.lastResult.x.length === state.variables.length) {
+      renderResults(state.lastResult);
+    } else {
+      state.lastResult = null;
+    }
 
     document.getElementById('u1-ex-weighted').addEventListener('click', () => {
       state = defaultState();
@@ -256,15 +266,22 @@
       columns: varCols,
       rows: state.variables,
       onChange: (_r, key, _v, needsRerender) => {
-        if (key === 'name' || needsRerender) renderGrids();
+        if (needsRerender) renderGrids();
+        else if (key === 'name') renderConstraintAndGoalGrids();
       },
       onDeleteRow: state.variables.length > 1 ? (rIdx) => {
         state.variables.splice(rIdx, 1);
         state.hardConstraints.forEach((hc) => hc.coeffs.splice(rIdx, 1));
         state.goals.forEach((g) => g.coeffs.splice(rIdx, 1));
+        state.lastResult = null;
         renderGrids();
       } : null
     });
+
+    renderConstraintAndGoalGrids();
+  }
+
+  function renderConstraintAndGoalGrids() {
 
     const varCoeffCols = state.variables.map((v, idx) => ({
       key: `c_${idx}`,
@@ -441,7 +458,11 @@
     let goalsHtml = '';
     let summaryInterp = '';
     if (res.mode !== 'lp_general') {
-      const gRows = res.goalResults.map((gr) => `
+      const gRows = res.goalResults.map((gr) => {
+        const badge = !gr.hasWeight
+          ? '<span class="status-pill status-err">Sin peso (w=0)</span>'
+          : (gr.met ? '<span class="status-pill status-ok">Cumplida</span>' : '<span class="status-pill status-warn">Desviación</span>');
+        return `
         <tr>
           ${res.mode === 'goals_lex' ? `<td>P${gr.priority}</td>` : ''}
           <td>${IO2Grid.escHtml(gr.name)}</td>
@@ -449,12 +470,19 @@
           <td class="num">${gr.achieved.toFixed(2)}</td>
           <td class="num">${gr.dMinus.toFixed(2)}</td>
           <td class="num">${gr.dPlus.toFixed(2)}</td>
-          <td>${gr.met ? '<span class="status-pill status-ok">Cumplida</span>' : '<span class="status-pill status-warn">Desviación</span>'}</td>
+          <td>${badge}</td>
         </tr>
-      `).join('');
+      `;
+      }).join('');
+
+      const sinPeso = res.goalResults.filter((g) => !g.hasWeight).map((g) => g.name);
+      const warnSinPeso = sinPeso.length > 0
+        ? `<div class="alert-box" style="margin-bottom:8px;background:#fef3c7;border-left-color:#d97706;color:#78350f;"><strong>⚠️ Atención en ${sinPeso.join(', ')}:</strong> dejaste <strong>Peso w⁻ = 0</strong> y <strong>Peso w⁺ = 0</strong>. El modelo no penaliza desviaciones y se detiene en cualquier valor factible (Z* = 0). Asigna w⁻ &gt; 0 si quieres alcanzar al menos el objetivo, o w⁺ &gt; 0 si no quieres excederlo.</div>`
+        : '';
 
       goalsHtml = `
         <h4 style="margin:10px 0 6px;font-size:0.86rem;">Cumplimiento de Metas</h4>
+        ${warnSinPeso}
         <table class="result-table">
           <thead>
             <tr>
@@ -466,10 +494,12 @@
         </table>
       `;
 
-      const incumplidas = res.goalResults.filter((g) => !g.met).map((g) => g.name);
-      summaryInterp = incumplidas.length === 0
-        ? 'Se cumplieron <strong>todas las metas</strong> sin penalización respetando las restricciones duras.'
-        : `No fue posible alcanzar el 100% en: <strong>${incumplidas.join(', ')}</strong> debido a las restricciones de capacidad.`;
+      const incumplidas = res.goalResults.filter((g) => g.hasWeight && !g.met).map((g) => g.name);
+      summaryInterp = sinPeso.length === res.goalResults.length
+        ? 'Todas las metas tienen pesos en 0; asigna pesos mayores a cero en w⁻ o w⁺ para que el modelo optimice.'
+        : (incumplidas.length === 0
+          ? 'Se cumplieron <strong>todas las metas</strong> sin penalización respetando las restricciones duras.'
+          : `No fue posible alcanzar el 100% en: <strong>${incumplidas.join(', ')}</strong> debido a las restricciones de capacidad.`);
     } else {
       summaryInterp = `Valor óptimo de la función objetivo: <strong>${res.objective.toFixed(4)}</strong>.`;
     }
@@ -480,9 +510,9 @@
         <div class="kpi-box"><div class="kpi-label">${res.mode === 'lp_general' ? 'Función Objetivo Z*' : 'Penalización Total Z*'}</div><div class="kpi-value">${res.objective.toFixed(3)}</div></div>
       </div>
 
-      <h4 style="margin:8px 0 6px;font-size:0.86rem;">Variables de Decisión</h4>
+      <h4 style="margin:8px 0 6px;font-size:0.86rem;">Variables de Decisión (Solución)</h4>
       <table class="result-table">
-        <thead><tr><th>Var</th><th>Descripción</th><th>Valor Óptimo</th></tr></thead>
+        <thead><tr><th>Var</th><th>Descripción</th><th>Valor Óptimo (Resultado)</th></tr></thead>
         <tbody>${varRowsHtml}</tbody>
       </table>
 
